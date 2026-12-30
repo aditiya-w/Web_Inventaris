@@ -6,60 +6,286 @@
   <title>Inventaris IT</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .fade-in { animation: fadeIn .25s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
 </head>
-<body class="bg-slate-100 min-h-screen">
-  <div class="max-w-5xl mx-auto p-6">
-    <h1 class="text-2xl font-bold text-slate-800 mb-6">
-      <i class="fa-solid fa-boxes-stacked text-blue-600 mr-2"></i>Inventaris IT
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- ================= SIDEBAR (DESKTOP) ================= -->
+  <aside id="sidebar"
+    class="hidden md:flex flex-col w-64 bg-slate-900 text-slate-100 fixed inset-y-0 left-0 z-30">
+    <div class="p-5 border-b border-slate-800">
+      <h1 class="text-lg font-bold flex items-center gap-2">
+        <i class="fa-solid fa-boxes-stacked text-blue-400"></i>
+        Inventaris IT
+      </h1>
+      <p class="text-xs text-slate-400 mt-1">Manajemen Barang &amp; Transaksi</p>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1">
+      <button data-menu="dashboard"
+        class="menu-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-800 transition">
+        <i class="fa-solid fa-gauge-high w-5 text-center"></i> Dashboard
+      </button>
+      <button data-menu="barang"
+        class="menu-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-800 transition">
+        <i class="fa-solid fa-cube w-5 text-center"></i> Master Barang
+      </button>
+      <button data-menu="unit"
+        class="menu-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-800 transition">
+        <i class="fa-solid fa-barcode w-5 text-center"></i> Unit Serial
+      </button>
+      <button data-menu="transaksi"
+        class="menu-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-800 transition">
+        <i class="fa-solid fa-right-left w-5 text-center"></i> Transaksi
+      </button>
+      <button data-menu="riwayat"
+        class="menu-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-800 transition">
+        <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i> Riwayat
+      </button>
+    </nav>
+
+    <div class="p-4 text-xs text-slate-500 border-t border-slate-800">
+      &copy; <span id="tahun"></span> Inventaris IT
+    </div>
+  </aside>
+
+  <!-- ================= TOP BAR (MOBILE) ================= -->
+  <header class="md:hidden sticky top-0 z-20 bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+    <h1 class="text-base font-bold flex items-center gap-2">
+      <i class="fa-solid fa-boxes-stacked text-blue-400"></i> Inventaris IT
     </h1>
+    <button onclick="muatSemua()" class="text-slate-300 hover:text-white">
+      <i class="fa-solid fa-rotate"></i>
+    </button>
+  </header>
 
-    <div id="alert" class="hidden mb-4 p-3 rounded text-sm"></div>
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="md:ml-64 pb-24 md:pb-8">
+    <div class="max-w-6xl mx-auto p-4 md:p-6">
 
-    <div class="bg-white rounded-xl shadow p-6 mb-6">
-      <h2 class="font-semibold text-lg mb-4">Transaksi Barang</h2>
-      <form id="formTransaksi" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <select id="jenis" class="border rounded px-3 py-2">
-          <option value="masuk">Masuk</option>
-          <option value="keluar">Keluar</option>
-          <option value="tukar">Tukar</option>
-        </select>
-        <input id="pihak" placeholder="Pihak / departemen" class="border rounded px-3 py-2" required />
-        <input id="petugas" placeholder="Petugas" class="border rounded px-3 py-2" required />
-        <input id="catatan" placeholder="Catatan" class="border rounded px-3 py-2" />
-        <div class="md:col-span-2">
-          <label class="block text-sm mb-1">Item (JSON array)</label>
-          <textarea id="items" rows="4" class="w-full border rounded px-3 py-2 font-mono text-sm"
-            placeholder='[{"id_barang":"BRG-0001","id_unit":"UNT-00001","arah":"keluar","jumlah":1}]'></textarea>
+      <div id="alert"
+        class="hidden mb-4 p-3 rounded-lg text-sm shadow-sm transition-all"></div>
+
+      <!-- ===== DASHBOARD ===== -->
+      <section id="menu-dashboard" class="menu-section fade-in">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <div class="bg-white rounded-2xl shadow-sm p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-cube"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500">Total Barang (Master)</p>
+              <p id="statBarang" class="text-2xl font-bold">0</p>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-barcode"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500">Total Unit Serial</p>
+              <p id="statUnit" class="text-2xl font-bold">0</p>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-right-left"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500">Total Transaksi</p>
+              <p id="statTransaksi" class="text-2xl font-bold">0</p>
+            </div>
+          </div>
         </div>
-        <button type="submit" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white rounded px-4 py-2">
-          <i class="fa-solid fa-paper-plane mr-1"></i>Proses Transaksi
-        </button>
-      </form>
-    </div>
 
-    <div class="bg-white rounded-xl shadow p-6">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="font-semibold text-lg">Master Barang</h2>
-        <button onclick="muatBarang()" class="text-sm text-blue-600 hover:underline">
-          <i class="fa-solid fa-rotate mr-1"></i>Refresh
-        </button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-slate-50 text-left">
-            <tr>
-              <th class="p-2">ID</th><th class="p-2">Nama</th><th class="p-2">Kategori</th>
-              <th class="p-2">Berserial</th><th class="p-2">Stok</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyBarang"></tbody>
-        </table>
-      </div>
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i> Aktivitas Terbaru
+          </h2>
+          <div id="aktivitasTerbaru" class="text-sm text-slate-500">Memuat...</div>
+        </div>
+      </section>
+
+      <!-- ===== MASTER BARANG ===== -->
+      <section id="menu-barang" class="menu-section hidden fade-in">
+        <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+          <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-plus-circle text-blue-600"></i> Tambah Barang
+          </h2>
+          <form id="formBarang" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input id="b_nama" placeholder="Nama barang" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" required />
+            <input id="b_kategori" placeholder="Kategori" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer">
+              <input id="b_berserial" type="checkbox" class="w-4 h-4" />
+              <span class="text-sm">Barang berserial</span>
+            </label>
+            <input id="b_stok" type="number" min="0" value="0" placeholder="Stok awal" class="border rounded-lg px-3 py-2" />
+            <input id="b_stok_min" type="number" min="0" value="0" placeholder="Stok minimum" class="border rounded-lg px-3 py-2" />
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 transition">
+              <i class="fa-solid fa-save mr-1"></i>Simpan Barang
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-lg">Daftar Master Barang</h2>
+            <button onclick="muatBarang()" class="text-sm text-blue-600 hover:underline">
+              <i class="fa-solid fa-rotate mr-1"></i>Refresh
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[600px]">
+              <thead class="bg-slate-50 text-left text-slate-500">
+                <tr>
+                  <th class="p-3">ID</th><th class="p-3">Nama</th><th class="p-3">Kategori</th>
+                  <th class="p-3">Berserial</th><th class="p-3">Stok</th><th class="p-3">Min</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyBarang"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== UNIT SERIAL ===== -->
+      <section id="menu-unit" class="menu-section hidden fade-in">
+        <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+          <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-barcode text-emerald-600"></i> Tambah Unit Serial
+          </h2>
+          <form id="formUnit" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <select id="u_id_barang" class="border rounded-lg px-3 py-2" required></select>
+            <input id="u_serial" placeholder="Nomor serial" class="border rounded-lg px-3 py-2" required />
+            <input id="u_lokasi" placeholder="Lokasi" class="border rounded-lg px-3 py-2" />
+            <select id="u_status" class="border rounded-lg px-3 py-2">
+              <option value="tersedia">tersedia</option>
+              <option value="dipinjam">dipinjam</option>
+              <option value="rusak">rusak</option>
+              <option value="hilang">hilang</option>
+            </select>
+            <input id="u_tanggal" type="date" class="border rounded-lg px-3 py-2" />
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 transition">
+              <i class="fa-solid fa-save mr-1"></i>Simpan Unit
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-lg">Daftar Unit Serial</h2>
+            <button onclick="muatUnit()" class="text-sm text-emerald-600 hover:underline">
+              <i class="fa-solid fa-rotate mr-1"></i>Refresh
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[700px]">
+              <thead class="bg-slate-50 text-left text-slate-500">
+                <tr>
+                  <th class="p-3">ID Unit</th><th class="p-3">Barang</th><th class="p-3">Serial</th>
+                  <th class="p-3">Status</th><th class="p-3">Lokasi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUnit"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TRANSAKSI ===== -->
+      <section id="menu-transaksi" class="menu-section hidden fade-in">
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-right-left text-amber-600"></i> Transaksi Barang
+          </h2>
+          <form id="formTransaksi" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <select id="jenis" class="border rounded-lg px-3 py-2">
+              <option value="masuk">Masuk</option>
+              <option value="keluar">Keluar</option>
+              <option value="tukar">Tukar</option>
+            </select>
+            <input id="pihak" placeholder="Pihak / departemen" class="border rounded-lg px-3 py-2" required />
+            <input id="petugas" placeholder="Petugas" class="border rounded-lg px-3 py-2" required />
+            <input id="catatan" placeholder="Catatan" class="border rounded-lg px-3 py-2" />
+
+            <div class="md:col-span-4">
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-sm font-medium">Item Transaksi</label>
+                <button type="button" onclick="tambahBarisItem()"
+                  class="text-sm bg-slate-200 hover:bg-slate-300 rounded-lg px-3 py-1 transition">
+                  <i class="fa-solid fa-plus mr-1"></i>Tambah Item
+                </button>
+              </div>
+              <div id="daftarItem" class="space-y-2"></div>
+            </div>
+
+            <button type="submit" class="md:col-span-4 bg-amber-600 hover:bg-amber-700 text-white rounded-lg px-4 py-2 transition">
+              <i class="fa-solid fa-paper-plane mr-1"></i>Proses Transaksi
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===== RIWAYAT ===== -->
+      <section id="menu-riwayat" class="menu-section hidden fade-in">
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-lg flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-slate-600"></i> Riwayat Transaksi
+            </h2>
+            <button onclick="muatTransaksi()" class="text-sm text-slate-600 hover:underline">
+              <i class="fa-solid fa-rotate mr-1"></i>Refresh
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[700px]">
+              <thead class="bg-slate-50 text-left text-slate-500">
+                <tr>
+                  <th class="p-3">ID</th><th class="p-3">Tanggal</th><th class="p-3">Jenis</th>
+                  <th class="p-3">Pihak</th><th class="p-3">Petugas</th><th class="p-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTransaksi"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </div>
-  </div>
+  </main>
+
+  <!-- ================= BOTTOM NAV (MOBILE) ================= -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t shadow-lg z-30">
+    <div class="grid grid-cols-5 text-xs">
+      <button data-menu="dashboard" class="mobile-menu-btn flex flex-col items-center py-2 text-slate-500">
+        <i class="fa-solid fa-gauge-high text-base"></i><span>Dashboard</span>
+      </button>
+      <button data-menu="barang" class="mobile-menu-btn flex flex-col items-center py-2 text-slate-500">
+        <i class="fa-solid fa-cube text-base"></i><span>Barang</span>
+      </button>
+      <button data-menu="unit" class="mobile-menu-btn flex flex-col items-center py-2 text-slate-500">
+        <i class="fa-solid fa-barcode text-base"></i><span>Unit</span>
+      </button>
+      <button data-menu="transaksi" class="mobile-menu-btn flex flex-col items-center py-2 text-slate-500">
+        <i class="fa-solid fa-right-left text-base"></i><span>Transaksi</span>
+      </button>
+      <button data-menu="riwayat" class="mobile-menu-btn flex flex-col items-center py-2 text-slate-500">
+        <i class="fa-solid fa-clock-rotate-left text-base"></i><span>Riwayat</span>
+      </button>
+    </div>
+  </nav>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwQ6CeHaYUrsqbliD0rgcxFd9xHRy3BPPxo1vVfxFgvIBONuTIKZB5cTOzDw0eJagMTLg/exec';
+    const API_URL = 'GANTI_DENGAN_URL_EXEC_ANDA';
+
+    let semuaBarang = [];
+    let semuaUnit = [];
+    let semuaTransaksi = [];
 
     async function api(action, payload = {}) {
       const res = await fetch(API_URL, {
@@ -67,52 +293,315 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, payload })
       });
-      return res.json();
+      const text = await res.text();
+      try { return JSON.parse(text); }
+      catch { return { ok: false, error: 'Respons tidak valid: ' + text.slice(0, 120) }; }
     }
 
     function showAlert(msg, ok = true) {
       const el = document.getElementById('alert');
-      el.className = 'mb-4 p-3 rounded text-sm ' +
-        (ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800');
+      el.className = 'mb-4 p-3 rounded-lg text-sm shadow-sm ' +
+        (ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800');
       el.textContent = msg;
       el.classList.remove('hidden');
       setTimeout(() => el.classList.add('hidden'), 4000);
     }
 
+    // ---------- Navigasi ----------
+    function gantiMenu(nama) {
+      document.querySelectorAll('.menu-section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById('menu-' + nama);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.add('fade-in');
+      }
+      document.querySelectorAll('.menu-btn').forEach(b => {
+        b.classList.toggle('bg-slate-800', b.dataset.menu === nama);
+        b.classList.toggle('text-blue-300', b.dataset.menu === nama);
+      });
+      document.querySelectorAll('.mobile-menu-btn').forEach(b => {
+        b.classList.toggle('text-blue-600', b.dataset.menu === nama);
+        b.classList.toggle('text-slate-500', b.dataset.menu !== nama);
+      });
+    }
+
+    document.querySelectorAll('.menu-btn, .mobile-menu-btn').forEach(btn => {
+      btn.addEventListener('click', () => gantiMenu(btn.dataset.menu));
+    });
+
+    // ---------- Data ----------
     async function muatBarang() {
       const r = await api('listBarang');
       if (!r.ok) return showAlert(r.error, false);
+      semuaBarang = r.data;
+      document.getElementById('statBarang').textContent = semuaBarang.length;
+
       const tbody = document.getElementById('tbodyBarang');
-      tbody.innerHTML = r.data.map(b => `
-        <tr class="border-t">
-          <td class="p-2 font-mono">${b.id_barang}</td>
-          <td class="p-2">${b.nama}</td>
-          <td class="p-2">${b.kategori}</td>
-          <td class="p-2">${b.berserial ? 'Ya' : 'Tidak'}</td>
-          <td class="p-2">${b.stok_saat_ini}</td>
-        </tr>`).join('');
+      tbody.innerHTML = semuaBarang.map(b => `
+        <tr class="border-t hover:bg-slate-50">
+          <td class="p-3 font-mono">${b.id_barang}</td>
+          <td class="p-3">${b.nama}</td>
+          <td class="p-3">${b.kategori}</td>
+          <td class="p-3">${b.berserial ? '<span class="text-emerald-600">Ya</span>' : '<span class="text-slate-400">Tidak</span>'}</td>
+          <td class="p-3 font-semibold">${b.stok_saat_ini}</td>
+          <td class="p-3">${b.stok_minimum}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data</td></tr>';
+
+      isiDropdownBarang();
     }
 
-    document.getElementById('formTransaksi').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      let items;
-      try { items = JSON.parse(document.getElementById('items').value); }
-      catch { return showAlert('Format JSON item tidak valid', false); }
+    async function muatUnit() {
+      const r = await api('listUnit');
+      if (!r.ok) return;
+      semuaUnit = r.data;
+      document.getElementById('statUnit').textContent = semuaUnit.length;
 
-      const payload = {
-        jenis: document.getElementById('jenis').value,
-        pihak: document.getElementById('pihak').value,
-        petugas: document.getElementById('petugas').value,
-        catatan: document.getElementById('catatan').value,
-        items
+      const namaBarang = id => {
+        const b = semuaBarang.find(x => String(x.id_barang) === String(id));
+        return b ? b.nama : id;
       };
-      const r = await api('prosesTransaksi', payload);
+
+      const badge = status => {
+        const map = {
+          tersedia: 'bg-emerald-100 text-emerald-700',
+          dipinjam: 'bg-amber-100 text-amber-700',
+          rusak: 'bg-red-100 text-red-700',
+          hilang: 'bg-slate-200 text-slate-700'
+        };
+        return `<span class="px-2 py-0.5 rounded-full text-xs ${map[status] || 'bg-slate-100'}">${status}</span>`;
+      };
+
+      const tbody = document.getElementById('tbodyUnit');
+      tbody.innerHTML = semuaUnit.map(u => `
+        <tr class="border-t hover:bg-slate-50">
+          <td class="p-3 font-mono">${u.id_unit}</td>
+          <td class="p-3">${namaBarang(u.id_barang)}</td>
+          <td class="p-3 font-mono">${u.nomor_serial}</td>
+          <td class="p-3">${badge(u.status)}</td>
+          <td class="p-3">${u.lokasi || '-'}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada unit</td></tr>';
+    }
+
+    async function muatTransaksi() {
+      const r = await api('listTransaksi');
+      if (!r.ok) return;
+      semuaTransaksi = r.data;
+      document.getElementById('statTransaksi').textContent = semuaTransaksi.length;
+
+      const tbody = document.getElementById('tbodyTransaksi');
+      tbody.innerHTML = semuaTransaksi.slice().reverse().map(t => `
+        <tr class="border-t hover:bg-slate-50">
+          <td class="p-3 font-mono">${t.id_transaksi}</td>
+          <td class="p-3">${new Date(t.tanggal).toLocaleString('id-ID')}</td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded-full text-xs
+              ${t.jenis === 'masuk' ? 'bg-emerald-100 text-emerald-700' :
+                t.jenis === 'keluar' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}">
+              ${t.jenis}
+            </span>
+          </td>
+          <td class="p-3">${t.pihak}</td>
+          <td class="p-3">${t.petugas}</td>
+          <td class="p-3">
+            <button onclick="lihatDetail('${t.id_transaksi}')" class="text-blue-600 hover:underline text-xs">
+              <i class="fa-solid fa-eye mr-1"></i>Detail
+            </button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada transaksi</td></tr>';
+
+      // Aktivitas terbaru dashboard
+      const el = document.getElementById('aktivitasTerbaru');
+      const recent = semuaTransaksi.slice(-5).reverse();
+      el.innerHTML = recent.map(t => `
+        <div class="flex items-center justify-between py-2 border-b last:border-0">
+          <div>
+            <p class="font-medium">${t.id_transaksi} <span class="text-xs text-slate-400">(${t.jenis})</span></p>
+            <p class="text-xs text-slate-500">${t.pihak} — ${t.petugas}</p>
+          </div>
+          <span class="text-xs text-slate-400">${new Date(t.tanggal).toLocaleDateString('id-ID')}</span>
+        </div>`).join('') || '<p class="text-slate-400">Belum ada aktivitas</p>';
+    }
+
+    async function lihatDetail(idTransaksi) {
+      const r = await api('detailTransaksi', { id_transaksi: idTransaksi });
       if (!r.ok) return showAlert(r.error, false);
-      showAlert('Transaksi berhasil: ' + r.data.id_transaksi);
+      const baris = r.data.map(d => {
+        const b = semuaBarang.find(x => String(x.id_barang) === String(d.id_barang));
+        const u = semuaUnit.find(x => String(x.id_unit) === String(d.id_unit));
+        return `<tr class="border-t">
+          <td class="p-2">${b ? b.nama : d.id_barang}</td>
+          <td class="p-2 font-mono">${u ? u.nomor_serial : '-'}</td>
+          <td class="p-2">${d.arah}</td>
+          <td class="p-2">${d.jumlah}</td>
+        </tr>`;
+      }).join('');
+      const html = `
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onclick="if(event.target===this)this.remove()">
+          <div class="bg-white rounded-2xl max-w-2xl w-full p-6 fade-in">
+            <h3 class="font-semibold text-lg mb-4">Detail ${idTransaksi}</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-left text-slate-500">
+                  <tr><th class="p-2">Barang</th><th class="p-2">Serial</th><th class="p-2">Arah</th><th class="p-2">Jumlah</th></tr>
+                </thead>
+                <tbody>${baris}</tbody>
+              </table>
+            </div>
+            <button onclick="this.closest('.fixed').remove()"
+              class="mt-4 w-full bg-slate-800 text-white rounded-lg py-2">Tutup</button>
+          </div>
+        </div>`;
+      document.body.insertAdjacentHTML('beforeend', html);
+    }
+
+    // ---------- Dropdown ----------
+    function isiDropdownBarang() {
+      const sel = document.getElementById('u_id_barang');
+      sel.innerHTML = semuaBarang.map(b =>
+        `<option value="${b.id_barang}">${b.id_barang} - ${b.nama}</option>`).join('');
+    }
+
+    // ---------- Form Tambah Barang ----------
+    document.getElementById('formBarang').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nama: document.getElementById('b_nama').value.trim(),
+        kategori: document.getElementById('b_kategori').value.trim(),
+        berserial: document.getElementById('b_berserial').checked,
+        stok_saat_ini: Number(document.getElementById('b_stok').value) || 0,
+        stok_minimum: Number(document.getElementById('b_stok_min').value) || 0
+      };
+      const r = await api('tambahBarang', payload);
+      if (!r.ok) return showAlert(r.error, false);
+      showAlert('Barang ditambahkan: ' + r.data.id_barang);
+      e.target.reset();
       muatBarang();
     });
 
-    muatBarang();
+    // ---------- Form Tambah Unit ----------
+    document.getElementById('formUnit').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        id_barang: document.getElementById('u_id_barang').value,
+        nomor_serial: document.getElementById('u_serial').value.trim(),
+        lokasi: document.getElementById('u_lokasi').value.trim(),
+        status: document.getElementById('u_status').value,
+        tanggal_masuk: document.getElementById('u_tanggal').value || new Date().toISOString().slice(0, 10)
+      };
+      const r = await api('tambahUnit', payload);
+      if (!r.ok) return showAlert(r.error, false);
+      showAlert('Unit ditambahkan: ' + r.data.id_unit);
+      e.target.reset();
+      muatUnit();
+    });
+
+    // ---------- Item Transaksi Dinamis ----------
+    function buatOpsiBarang() {
+      return semuaBarang.map(b =>
+        `<option value="${b.id_barang}">${b.id_barang} - ${b.nama}${b.berserial ? ' (serial)' : ''}</option>`
+      ).join('');
+    }
+    function buatOpsiUnit() {
+      return '<option value="">-- pilih unit --</option>' + semuaUnit.map(u =>
+        `<option value="${u.id_unit}">${u.nomor_serial} (${u.status})</option>`
+      ).join('');
+    }
+
+    function tambahBarisItem() {
+      const container = document.getElementById('daftarItem');
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-1 md:grid-cols-6 gap-2 items-center border rounded-lg p-3 bg-slate-50 item-row';
+      row.innerHTML = `
+        <select class="item-barang border rounded-lg px-2 py-1 md:col-span-2" onchange="sesuaikanBaris(this)">
+          ${buatOpsiBarang()}
+        </select>
+        <select class="item-unit border rounded-lg px-2 py-1">
+          ${buatOpsiUnit()}
+        </select>
+        <select class="item-arah border rounded-lg px-2 py-1">
+          <option value="masuk">masuk</option>
+          <option value="keluar">keluar</option>
+        </select>
+        <input type="number" min="1" value="1" class="item-jumlah border rounded-lg px-2 py-1" />
+        <button type="button" onclick="hapusBaris(this)"
+          class="text-red-600 hover:text-red-800 justify-self-center">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      sesuaikanBaris(row.querySelector('.item-barang'));
+    }
+
+    function sesuaikanBaris(selectBarang) {
+      const row = selectBarang.closest('.item-row');
+      const idBarang = selectBarang.value;
+      const barang = semuaBarang.find(b => String(b.id_barang) === String(idBarang));
+      const unitSelect = row.querySelector('.item-unit');
+      const jumlahInput = row.querySelector('.item-jumlah');
+      if (barang && (barang.berserial === true || String(barang.berserial).toUpperCase() === 'TRUE')) {
+        unitSelect.disabled = false;
+        unitSelect.classList.remove('opacity-50');
+        jumlahInput.value = 1;
+        jumlahInput.disabled = true;
+      } else {
+        unitSelect.value = '';
+        unitSelect.disabled = true;
+        unitSelect.classList.add('opacity-50');
+        jumlahInput.disabled = false;
+        if (Number(jumlahInput.value) < 1) jumlahInput.value = 1;
+      }
+    }
+
+    function hapusBaris(btn) { btn.closest('.item-row').remove(); }
+
+    // ---------- Proses Transaksi ----------
+    document.getElementById('formTransaksi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rows = document.querySelectorAll('.item-row');
+      if (!rows.length) return showAlert('Tambahkan minimal satu item', false);
+
+      const items = [];
+      for (const row of rows) {
+        const id_barang = row.querySelector('.item-barang').value;
+        const id_unit = row.querySelector('.item-unit').value;
+        const arah = row.querySelector('.item-arah').value;
+        const jumlah = Number(row.querySelector('.item-jumlah').value) || 0;
+        items.push({ id_barang, id_unit: id_unit || undefined, arah, jumlah });
+      }
+
+      const payload = {
+        jenis: document.getElementById('jenis').value,
+        pihak: document.getElementById('pihak').value.trim(),
+        petugas: document.getElementById('petugas').value.trim(),
+        catatan: document.getElementById('catatan').value.trim(),
+        items
+      };
+
+      const r = await api('prosesTransaksi', payload);
+      if (!r.ok) return showAlert(r.error, false);
+      showAlert('Transaksi berhasil: ' + r.data.id_transaksi);
+      document.getElementById('daftarItem').innerHTML = '';
+      e.target.reset();
+      tambahBarisItem();
+      await muatBarang();
+      await muatUnit();
+      await muatTransaksi();
+    });
+
+    // ---------- Muat Semua ----------
+    async function muatSemua() {
+      await muatBarang();
+      await muatUnit();
+      await muatTransaksi();
+    }
+
+    // ---------- Init ----------
+    (async function init() {
+      document.getElementById('tahun').textContent = new Date().getFullYear();
+      gantiMenu('dashboard');
+      await muatSemua();
+      tambahBarisItem();
+    })();
   </script>
 </body>
 </html>

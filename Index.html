@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventaris IT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <div class="max-w-5xl mx-auto p-6">
+    <h1 class="text-2xl font-bold text-slate-800 mb-6">
+      <i class="fa-solid fa-boxes-stacked text-blue-600 mr-2"></i>Inventaris IT
+    </h1>
+
+    <div id="alert" class="hidden mb-4 p-3 rounded text-sm"></div>
+
+    <div class="bg-white rounded-xl shadow p-6 mb-6">
+      <h2 class="font-semibold text-lg mb-4">Transaksi Barang</h2>
+      <form id="formTransaksi" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <select id="jenis" class="border rounded px-3 py-2">
+          <option value="masuk">Masuk</option>
+          <option value="keluar">Keluar</option>
+          <option value="tukar">Tukar</option>
+        </select>
+        <input id="pihak" placeholder="Pihak / departemen" class="border rounded px-3 py-2" required />
+        <input id="petugas" placeholder="Petugas" class="border rounded px-3 py-2" required />
+        <input id="catatan" placeholder="Catatan" class="border rounded px-3 py-2" />
+        <div class="md:col-span-2">
+          <label class="block text-sm mb-1">Item (JSON array)</label>
+          <textarea id="items" rows="4" class="w-full border rounded px-3 py-2 font-mono text-sm"
+            placeholder='[{"id_barang":"BRG-0001","id_unit":"UNT-00001","arah":"keluar","jumlah":1}]'></textarea>
+        </div>
+        <button type="submit" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white rounded px-4 py-2">
+          <i class="fa-solid fa-paper-plane mr-1"></i>Proses Transaksi
+        </button>
+      </form>
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-semibold text-lg">Master Barang</h2>
+        <button onclick="muatBarang()" class="text-sm text-blue-600 hover:underline">
+          <i class="fa-solid fa-rotate mr-1"></i>Refresh
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-left">
+            <tr>
+              <th class="p-2">ID</th><th class="p-2">Nama</th><th class="p-2">Kategori</th>
+              <th class="p-2">Berserial</th><th class="p-2">Stok</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyBarang"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'GANTI_DENGAN_URL_EXEC_ANDA';
+
+    async function api(action, payload = {}) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload })
+      });
+      return res.json();
+    }
+
+    function showAlert(msg, ok = true) {
+      const el = document.getElementById('alert');
+      el.className = 'mb-4 p-3 rounded text-sm ' +
+        (ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    async function muatBarang() {
+      const r = await api('listBarang');
+      if (!r.ok) return showAlert(r.error, false);
+      const tbody = document.getElementById('tbodyBarang');
+      tbody.innerHTML = r.data.map(b => `
+        <tr class="border-t">
+          <td class="p-2 font-mono">${b.id_barang}</td>
+          <td class="p-2">${b.nama}</td>
+          <td class="p-2">${b.kategori}</td>
+          <td class="p-2">${b.berserial ? 'Ya' : 'Tidak'}</td>
+          <td class="p-2">${b.stok_saat_ini}</td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('formTransaksi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      let items;
+      try { items = JSON.parse(document.getElementById('items').value); }
+      catch { return showAlert('Format JSON item tidak valid', false); }
+
+      const payload = {
+        jenis: document.getElementById('jenis').value,
+        pihak: document.getElementById('pihak').value,
+        petugas: document.getElementById('petugas').value,
+        catatan: document.getElementById('catatan').value,
+        items
+      };
+      const r = await api('prosesTransaksi', payload);
+      if (!r.ok) return showAlert(r.error, false);
+      showAlert('Transaksi berhasil: ' + r.data.id_transaksi);
+      muatBarang();
+    });
+
+    muatBarang();
+  </script>
+</body>
+</html>
